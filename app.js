@@ -1,4 +1,3 @@
-
 let currentFolderId = null;
 let cachedFolders = [];
 let calcData = null;
@@ -106,7 +105,6 @@ async function calculate() {
     return alert('Vui lòng nhập đầy đủ các thông số!');
   }
 
-  // Quy đổi tất cả về đơn vị chuẩn (Kg và Mét)
   const kgConverted = kg_unit === 'g' ? kg_min / 1000 : kg_min;
   const rateConverted = rate_unit === 'cm' ? rate / 100 : rate;
   const normConverted = norm_unit === 'cm' ? norm / 100 : norm;
@@ -116,7 +114,7 @@ async function calculate() {
     body: JSON.stringify({ 
       plants, 
       kg_min: kgConverted, 
-      kg_max: kgConverted, // Lấy giá trị min làm chuẩn
+      kg_max: kgConverted,
       rate_m: rateConverted, 
       price_per_kg: price, 
       norm: normConverted, 
@@ -212,7 +210,7 @@ async function loadSavedData() {
         <td>${parseInt(fab.total_price || 0).toLocaleString()} đ</td>
         <td>${p.target_qty} bộ</td>
         <td style="color:red; font-weight:bold;">${p.cost_per_unit.toLocaleString()} đ</td>
-        <td><button onclick="delProduct(${p.id})" style="background:#ffcccc; border:1px solid #000; cursor:pointer;">Xóa</button></td>
+        <td><button onclick="delProduct(${p.id})" style="background:#ffcccc; border:1px solid #000; cursor:pointer; padding:5px;">Xóa</button></td>
       </tr>
     `;
   }).join('');
