@@ -32,32 +32,32 @@ app.post('/api/login', (req, res) => {
 
 app.post('/api/logout', (req, res) => { req.session = null; res.json({ ok: true }); });
 
-// SỬA ĐƯỜNG DẪN TẠI ĐÂY (Bỏ /public/)
 app.get('/', requireAuth, (req, res) => res.sendFile(__dirname + '/index.html'));
 app.get('/login.html', (req, res) => res.sendFile(__dirname + '/login.html'));
 app.use(express.static(__dirname, { index: false }));
 
-// --- API DỰ ÁN ---
-app.get('/api/projects', requireAuth, (req, res) => {
-  res.json(db.prepare('SELECT * FROM projects ORDER BY id DESC').all());
+// --- API THƯ MỤC (FOLDER) ---
+app.get('/api/folders', requireAuth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM folders ORDER BY name').all());
 });
-app.post('/api/projects', requireAuth, (req, res) => {
-  const info = db.prepare('INSERT INTO projects (name) VALUES (?)').run(req.body.name);
+app.post('/api/folders', requireAuth, (req, res) => {
+  const { name, parent_id } = req.body;
+  const info = db.prepare('INSERT INTO folders (name, parent_id) VALUES (?, ?)').run(name, parent_id || null);
   res.json({ id: info.lastInsertRowid });
 });
-app.delete('/api/projects/:id', requireAuth, (req, res) => {
-  db.prepare('DELETE FROM projects WHERE id=?').run(req.params.id);
+app.delete('/api/folders/:id', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM folders WHERE id=?').run(req.params.id);
   res.json({ ok: true });
 });
 
-// --- API VẢI ---
-app.get('/api/fabrics/:projectId', requireAuth, (req, res) => {
-  res.json(db.prepare('SELECT * FROM fabrics WHERE project_id=?').all(req.params.projectId));
+// --- API VẢI (THEO THƯ MỤC) ---
+app.get('/api/fabrics/:folderId', requireAuth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM fabrics WHERE folder_id=?').all(req.params.folderId));
 });
 app.post('/api/fabrics', requireAuth, (req, res) => {
-  const { project_id, name, material, kg, meters, price } = req.body;
-  const info = db.prepare('INSERT INTO fabrics (project_id, name, material, kg, meters, price) VALUES (?,?,?,?,?,?)')
-    .run(project_id, name, material, kg, meters, price);
+  const { folder_id, name, total_kg, total_meters, total_price } = req.body;
+  const info = db.prepare('INSERT INTO fabrics (folder_id, name, total_kg, total_meters, total_price) VALUES (?,?,?,?,?)')
+    .run(folder_id, name, total_kg, total_meters, total_price);
   res.json({ id: info.lastInsertRowid });
 });
 app.delete('/api/fabrics/:id', requireAuth, (req, res) => {
@@ -65,50 +65,46 @@ app.delete('/api/fabrics/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// --- API SẢN PHẨM ---
-app.get('/api/products/:projectId', requireAuth, (req, res) => {
-  const rows = db.prepare(`
-    SELECT p.*, f.name as fabric_name, f.price, f.meters 
+// --- API TÍNH TOÁN & SẢN PHẨM ---
+app.get('/api/products/:folderId', requireAuth, (req, res) => {
+  res.json(db.prepare(`
+    SELECT p.*, f.name as fabric_name 
     FROM products p JOIN fabrics f ON p.fabric_id = f.id 
-    WHERE p.project_id=?
-  `).all(req.params.projectId);
-  res.json(rows);
+    WHERE p.folder_id=?
+  `).all(req.params.folderId));
+});
+app.post('/api/calculate', requireAuth, (req, res) => {
+  const { plants, kg_min, kg_max, rate_m, price_per_kg, norm, target_qty } = req.body;
+  
+  const avg_kg = (parseFloat(kg_min) + parseFloat(kg_max)) / 2;
+  const total_kg = plants * avg_kg;
+  const total_meters = total_kg * rate_m;
+  const total_price = total_kg * price_per_kg;
+  
+  const max_products = Math.floor(total_meters / norm);
+  const actual_products = target_qty ? Math.min(target_qty, max_products) : max_products;
+  
+  const cost_per_unit = total_price / actual_products;
+
+  res.json({
+    total_kg: total_kg.toFixed(2),
+    total_meters: total_meters.toFixed(2),
+    total_price: total_price,
+    max_products: max_products,
+    actual_products: actual_products,
+    cost_per_unit: Math.round(cost_per_unit),
+    is_enough: max_products >= target_qty
+  });
 });
 app.post('/api/products', requireAuth, (req, res) => {
-  const { project_id, fabric_id, name, norm_per_unit, target_qty } = req.body;
-  const info = db.prepare('INSERT INTO products (project_id, fabric_id, name, norm_per_unit, target_qty) VALUES (?,?,?,?,?)')
-    .run(project_id, fabric_id, name, norm_per_unit, target_qty);
-  res.json({ id: info.lastInsertRowid });
+  const { folder_id, fabric_id, name, norm_per_unit, target_qty, cost_per_unit } = req.body;
+  db.prepare('INSERT INTO products (folder_id, fabric_id, name, norm_per_unit, target_qty, cost_per_unit) VALUES (?,?,?,?,?,?)')
+    .run(folder_id, fabric_id, name, norm_per_unit, target_qty, cost_per_unit);
+  res.json({ ok: true });
 });
 app.delete('/api/products/:id', requireAuth, (req, res) => {
   db.prepare('DELETE FROM products WHERE id=?').run(req.params.id);
   res.json({ ok: true });
-});
-
-// --- API TÍNH TOÁN ---
-app.post('/api/calculate', requireAuth, (req, res) => {
-  const { fabric_id, norm_per_unit, target_qty } = req.body;
-  const fabric = db.prepare('SELECT * FROM fabrics WHERE id=?').get(fabric_id);
-  if(!fabric) return res.status(404).json({error: 'Không tìm thấy vải'});
-  
-  const totalMetersNeeded = norm_per_unit * target_qty;
-  
-  let pricePerMeter = 0;
-  if (fabric.meters > 0) {
-    pricePerMeter = fabric.price / fabric.meters;
-  } else if (fabric.kg > 0) {
-    pricePerMeter = fabric.price / (fabric.kg * 2); 
-  }
-
-  const costPerProduct = pricePerMeter * norm_per_unit;
-
-  res.json({
-    totalMetersNeeded,
-    pricePerMeter,
-    costPerProduct,
-    availableMeters: fabric.meters,
-    isEnough: fabric.meters >= totalMetersNeeded
-  });
 });
 
 const PORT = process.env.PORT || 3000;
