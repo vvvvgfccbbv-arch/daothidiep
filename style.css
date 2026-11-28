@@ -1,0 +1,49 @@
+* { box-sizing: border-box; font-family: Arial, sans-serif; }
+body { margin: 0; padding: 0; background-color: #f0f0f0; color: #000; font-size: 14px; }
+
+/* Login */
+.login-page { display: flex; justify-content: center; align-items: center; height: 100vh; }
+.login-box { background: #fff; padding: 20px; border: 2px solid #000; width: 300px; }
+.login-box h2 { text-align: center; margin-top: 0; font-size: 18px; }
+.login-box label { display: block; margin: 10px 0 5px; font-weight: bold; }
+.login-box input { width: 100%; padding: 8px; border: 1px solid #000; margin-bottom: 15px; }
+.login-box button { width: 100%; padding: 10px; background: #ddd; border: 1px solid #000; font-weight: bold; cursor: pointer; }
+.login-box button:hover { background: #ccc; }
+.msg-error { color: red; text-align: center; font-weight: bold; margin-top: 10px; }
+
+/* Main Layout */
+.header { background: #000; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+.header h1 { margin: 0; font-size: 18px; }
+.btn-logout { background: #fff; color: #000; border: none; padding: 5px 10px; cursor: pointer; font-weight: bold; }
+
+.container { display: flex; height: calc(100vh - 42px); }
+.sidebar { width: 250px; background: #fff; border-right: 1px solid #000; padding: 10px; overflow-y: auto; }
+.main-content { flex: 1; padding: 20px; overflow-y: auto; }
+
+/* Folder Tree Style */
+.tree-title { font-weight: bold; cursor: pointer; margin-bottom: 10px; background: #ddd; padding: 5px; border: 1px solid #000; }
+.tree-list { list-style: none; padding-left: 15px; margin: 0; }
+.tree-item { padding: 5px; cursor: pointer; border-bottom: 1px dotted #ccc; display: flex; justify-content: space-between; align-items: center; }
+.tree-item:hover { background: #eee; }
+.tree-item.active { background: #ccc; font-weight: bold; }
+.btn-del-sm { background: #ffcccc; border: 1px solid #000; cursor: pointer; font-size: 10px; padding: 2px 5px; }
+
+/* Forms and Tables */
+.section { background: #fff; border: 1px solid #000; padding: 15px; margin-bottom: 15px; }
+.section h3 { margin-top: 0; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; }
+.form-inline { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+.form-inline input, .form-inline select { padding: 6px; border: 1px solid #000; }
+.form-inline button { padding: 6px 15px; background: #ddd; border: 1px solid #000; font-weight: bold; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+table, th, td { border: 1px solid #000; }
+th, td { padding: 8px; text-align: left; }
+th { background: #eee; }
+
+/* Calculate Result */
+.result-box { background: #ffffcc; border: 1px solid #000; padding: 15px; margin-top: 15px; }
+.result-box p { margin: 5px 0; font-size: 15px; }
+.result-box b { color: #d00; }
+
+/* Utilities */
+.hidden { display: none !important; }
+.btn-action { background: #ddd; border: 1px solid #000; padding: 5px 10px; cursor: pointer; font-weight: bold; margin-top: 10px; }

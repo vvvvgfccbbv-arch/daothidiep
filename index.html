@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Quản Lý Dự Án - Đào Thị Điệp</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="header">
+    <h1>HỆ THỐNG QUẢN LÝ DỰ ÁN CẮT MAY</h1>
+    <div>
+      <button class="btn-logout" onclick="exportData()">Xuất File (Excel)</button>
+      <button class="btn-logout" onclick="logout()" style="background:#ffcccc;">Đăng xuất</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- CỘT TRÁI: CÂY THƯ MỤC DỰ ÁN -->
+    <div class="sidebar">
+      <div class="tree-title">📁 DANH SÁCH DỰ ÁN</div>
+      <form id="form-proj" style="margin-bottom:10px; display:flex;">
+        <input type="text" id="prj-name" placeholder="Tên dự án mới..." required style="flex:1; border:1px solid #000; padding:4px;">
+        <button type="submit" style="border:1px solid #000; background:#ddd; cursor:pointer;">+</button>
+      </form>
+      <ul class="tree-list" id="tree-projects"></ul>
+    </div>
+
+    <!-- CỘT PHẢI: NỘI DUNG CHI TIẾT -->
+    <div class="main-content">
+      <div id="no-project" style="text-align:center; margin-top:50px; color:#555;">
+        <h3>Vui lòng chọn hoặc tạo một dự án ở cột bên trái để bắt đầu.</h3>
+      </div>
+
+      <div id="project-detail" class="hidden">
+        <h2 id="current-prj-title" style="margin-top:0;"></h2>
+
+        <!-- PHẦN NHẬP VẢI -->
+        <div class="section">
+          <h3>1. Thông Tin Vải / Nguyên Liệu</h3>
+          <form id="form-fabric" class="form-inline">
+            <input type="text" id="f-name" placeholder="Tên vải (VD: Nỉ tăm)" required>
+            <input type="text" id="f-mat" placeholder="Chất liệu (VD: Cotton)" required>
+            <input type="number" id="f-kg" placeholder="Số Kg" step="0.1" required>
+            <input type="number" id="f-m" placeholder="Số Mét (nếu có)" step="0.1">
+            <input type="number" id="f-price" placeholder="Tổng tiền (VNĐ)" step="1000" required>
+            <button type="submit">Lưu Vải</button>
+          </form>
+          <table>
+            <thead><tr><th>Tên Vải</th><th>Chất Liệu</th><th>Kg</th><th>Mét</th><th>Tổng Tiền</th><th>Xóa</th></tr></thead>
+            <tbody id="tb-fabrics"></tbody>
+          </table>
+        </div>
+
+        <!-- PHẦN TÍNH TOÁN SẢN PHẨM -->
+        <div class="section">
+          <h3>2. Tính Toán Định Mức & Chi Phí</h3>
+          <form id="form-calc" class="form-inline">
+            <select id="c-fabric" required></select>
+            <input type="text" id="c-prod-name" placeholder="Tên SP / Mã hàng" required>
+            <input type="number" id="c-norm" placeholder="Định mức (m/bộ)" step="0.01" required>
+            <input type="number" id="c-qty" placeholder="Số bộ muốn làm" step="1" required>
+            <button type="submit">Thực Hiện</button>
+          </form>
+          
+          <!-- KẾT QUẢ TÍNH TOÁN -->
+          <div id="calc-result" class="result-box hidden">
+            <h4 style="margin-top:0;">Kết quả tính toán:</h4>
+            <p>Tổng số mét vải cần thiết: <b id="res-meters">0</b> m</p>
+            <p>Chi phí vải cho 1 bộ quần áo: <b id="res-cost">0</b> VNĐ</p>
+            <p id="res-warning" style="color:red; font-weight:bold;"></p>
+            <hr>
+            <button class="btn-action" onclick="saveProduct()">LƯU LẠI</button>
+            <button class="btn-action" onclick="cancelCalc()" style="background:#ffcccc;">HỦY</button>
+          </div>
+
+          <table style="margin-top:20px;">
+            <thead><tr><th>Mã SP</th><th>Vải Sử Dụng</th><th>Định Mức</th><th>Số Bộ</th><th>Chi Phí/Bộ</th><th>Xóa</th></tr></thead>
+            <tbody id="tb-products"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
