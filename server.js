@@ -36,9 +36,9 @@ app.get('/', requireAuth, (req, res) => res.sendFile(__dirname + '/index.html'))
 app.get('/login.html', (req, res) => res.sendFile(__dirname + '/login.html'));
 app.use(express.static(__dirname, { index: false }));
 
-// --- API THƯ MỤC (FOLDER) ---
+// --- API THƯ MỤC ---
 app.get('/api/folders', requireAuth, (req, res) => {
-  res.json(db.prepare('SELECT * FROM folders ORDER BY name').all());
+  res.json(db.prepare('SELECT * FROM folders ORDER BY id DESC').all());
 });
 app.post('/api/folders', requireAuth, (req, res) => {
   const { name, parent_id } = req.body;
@@ -50,7 +50,7 @@ app.delete('/api/folders/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// --- API VẢI (THEO THƯ MỤC) ---
+// --- API VẢI ---
 app.get('/api/fabrics/:folderId', requireAuth, (req, res) => {
   res.json(db.prepare('SELECT * FROM fabrics WHERE folder_id=?').all(req.params.folderId));
 });
@@ -65,7 +65,7 @@ app.delete('/api/fabrics/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// --- API TÍNH TOÁN & SẢN PHẨM ---
+// --- API SẢN PHẨM & TÍNH TOÁN ---
 app.get('/api/products/:folderId', requireAuth, (req, res) => {
   res.json(db.prepare(`
     SELECT p.*, f.name as fabric_name 
