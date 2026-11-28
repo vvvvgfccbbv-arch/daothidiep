@@ -1,3 +1,4 @@
+
 let currentFolderId = null;
 let cachedFolders = [];
 let calcData = null;
@@ -15,7 +16,6 @@ async function loadFolders() {
   const tree = document.getElementById('tree-folders');
   tree.innerHTML = '';
 
-  // Lấy các thư mục gốc (parent_id = null)
   const roots = cachedFolders.filter(f => !f.parent_id);
   
   roots.forEach(root => {
@@ -23,11 +23,10 @@ async function loadFolders() {
     li.innerHTML = `
       <div class="folder-item ${root.id === currentFolderId ? 'active' : ''}" onclick="selectFolder(${root.id}, '${root.name}')">
         <span>📁 ${root.name}</span>
-        <button onclick="event.stopPropagation(); delFolder(${root.id})" style="border:none; background:none; color:red; cursor:pointer;">X</button>
+        <button onclick="event.stopPropagation(); delFolder(${root.id})" style="border:none; background:none; color:red; cursor:pointer; font-weight:bold;">X</button>
       </div>
     `;
     
-    // Tìm thư mục con
     const children = cachedFolders.filter(f => f.parent_id === root.id);
     if (children.length > 0) {
       const ul = document.createElement('ul');
@@ -37,7 +36,7 @@ async function loadFolders() {
         childLi.innerHTML = `
           <div class="folder-item ${child.id === currentFolderId ? 'active' : ''}" onclick="selectFolder(${child.id}, '${child.name}')">
             <span>└ 📄 ${child.name}</span>
-            <button onclick="event.stopPropagation(); delFolder(${child.id})" style="border:none; background:none; color:red; cursor:pointer;">X</button>
+            <button onclick="event.stopPropagation(); delFolder(${child.id})" style="border:none; background:none; color:red; cursor:pointer; font-weight:bold;">X</button>
           </div>
         `;
         ul.appendChild(childLi);
@@ -53,7 +52,6 @@ async function createFolder() {
   if(!name) return alert('Nhập tên thư mục!');
   
   let parent_id = null;
-  // Nếu đang chọn 1 thư mục gốc, thì thư mục mới sẽ là con của nó
   if (currentFolderId) {
     const currentFolder = cachedFolders.find(f => f.id === currentFolderId);
     if (currentFolder && !currentFolder.parent_id) {
@@ -87,28 +85,43 @@ function selectFolder(id, name) {
   document.getElementById('no-folder').classList.add('hidden');
   document.getElementById('folder-detail').classList.remove('hidden');
   document.getElementById('current-folder-title').textContent = "Thư mục: " + name;
-  loadFolders(); // Cập nhật highlight
+  loadFolders();
   loadSavedData();
-  cancelCalc(); // Ẩn kết quả cũ
+  cancelCalc();
 }
 
 // ====== TÍNH TOÁN ======
 async function calculate() {
   const plants = parseFloat(document.getElementById('c-plants').value);
   const kg_min = parseFloat(document.getElementById('c-kg-min').value);
-  const kg_max = parseFloat(document.getElementById('c-kg-max').value);
+  const kg_unit = document.getElementById('c-kg-unit').value;
   const rate = parseFloat(document.getElementById('c-rate').value);
+  const rate_unit = document.getElementById('c-rate-unit').value;
   const price = parseFloat(document.getElementById('c-price').value);
   const norm = parseFloat(document.getElementById('c-norm').value);
+  const norm_unit = document.getElementById('c-norm-unit').value;
   const qty = parseInt(document.getElementById('c-qty').value);
 
-  if(!plants || !kg_min || !kg_max || !rate || !price || !norm || !qty) {
+  if(!plants || !kg_min || !rate || !price || !norm || !qty) {
     return alert('Vui lòng nhập đầy đủ các thông số!');
   }
 
+  // Quy đổi tất cả về đơn vị chuẩn (Kg và Mét)
+  const kgConverted = kg_unit === 'g' ? kg_min / 1000 : kg_min;
+  const rateConverted = rate_unit === 'cm' ? rate / 100 : rate;
+  const normConverted = norm_unit === 'cm' ? norm / 100 : norm;
+
   const res = await fetch('/api/calculate', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ plants, kg_min, kg_max, rate_m: rate, price_per_kg: price, norm, target_qty: qty })
+    body: JSON.stringify({ 
+      plants, 
+      kg_min: kgConverted, 
+      kg_max: kgConverted, // Lấy giá trị min làm chuẩn
+      rate_m: rateConverted, 
+      price_per_kg: price, 
+      norm: normConverted, 
+      target_qty: qty 
+    })
   });
   const data = await res.json();
 
@@ -119,7 +132,8 @@ async function calculate() {
     total_meters: data.total_meters,
     total_price: data.total_price,
     target_qty: qty,
-    cost_per_unit: data.cost_per_unit
+    cost_per_unit: data.cost_per_unit,
+    norm: normConverted
   };
 
   document.getElementById('res-kg').textContent = data.total_kg + ' Kg';
@@ -167,7 +181,7 @@ async function saveFabricAndProduct() {
       folder_id: calcData.folder_id,
       fabric_id: fabric.id,
       name: calcData.fabric_name,
-      norm_per_unit: parseFloat(document.getElementById('c-norm').value),
+      norm_per_unit: calcData.norm,
       target_qty: calcData.target_qty,
       cost_per_unit: calcData.cost_per_unit
     })
@@ -214,7 +228,6 @@ async function delProduct(id) {
 // ====== XUẤT FILE CSV ======
 function exportData() {
   if(!currentFolderId) return alert('Chọn thư mục trước khi xuất!');
-  
   const rows = document.querySelectorAll('#tb-saved-data tr');
   if(rows.length === 0) return alert('Không có dữ liệu để xuất!');
 
