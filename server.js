@@ -32,11 +32,12 @@ app.post('/api/login', (req, res) => {
 
 app.post('/api/logout', (req, res) => { req.session = null; res.json({ ok: true }); });
 
-app.get('/', requireAuth, (req, res) => res.sendFile(__dirname + '/public/index.html'));
-app.get('/login.html', (req, res) => res.sendFile(__dirname + '/public/login.html'));
-app.use(express.static('public', { index: false }));
+// SỬA ĐƯỜNG DẪN TẠI ĐÂY (Bỏ /public/)
+app.get('/', requireAuth, (req, res) => res.sendFile(__dirname + '/index.html'));
+app.get('/login.html', (req, res) => res.sendFile(__dirname + '/login.html'));
+app.use(express.static(__dirname, { index: false }));
 
-// API Dự án
+// --- API DỰ ÁN ---
 app.get('/api/projects', requireAuth, (req, res) => {
   res.json(db.prepare('SELECT * FROM projects ORDER BY id DESC').all());
 });
@@ -49,7 +50,7 @@ app.delete('/api/projects/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// API Vải (Trong dự án)
+// --- API VẢI ---
 app.get('/api/fabrics/:projectId', requireAuth, (req, res) => {
   res.json(db.prepare('SELECT * FROM fabrics WHERE project_id=?').all(req.params.projectId));
 });
@@ -64,7 +65,7 @@ app.delete('/api/fabrics/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// API Sản phẩm (Định mức)
+// --- API SẢN PHẨM ---
 app.get('/api/products/:projectId', requireAuth, (req, res) => {
   const rows = db.prepare(`
     SELECT p.*, f.name as fabric_name, f.price, f.meters 
@@ -84,7 +85,7 @@ app.delete('/api/products/:id', requireAuth, (req, res) => {
   res.json({ ok: true });
 });
 
-// API Tính toán
+// --- API TÍNH TOÁN ---
 app.post('/api/calculate', requireAuth, (req, res) => {
   const { fabric_id, norm_per_unit, target_qty } = req.body;
   const fabric = db.prepare('SELECT * FROM fabrics WHERE id=?').get(fabric_id);
@@ -92,12 +93,10 @@ app.post('/api/calculate', requireAuth, (req, res) => {
   
   const totalMetersNeeded = norm_per_unit * target_qty;
   
-  // Tính giá mỗi mét (Nếu có số mét thì chia, nếu không thì ước lượng)
   let pricePerMeter = 0;
   if (fabric.meters > 0) {
     pricePerMeter = fabric.price / fabric.meters;
   } else if (fabric.kg > 0) {
-    // Nếu chưa có số mét mà chỉ có kg, ước lượng xấp xỉ (giả sử 1kg = 2m)
     pricePerMeter = fabric.price / (fabric.kg * 2); 
   }
 
