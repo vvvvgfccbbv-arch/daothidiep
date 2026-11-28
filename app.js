@@ -1,202 +1,237 @@
-let currentProjectId = null;
-let cachedFabrics = [];
-let tempCalcData = null; // Lưu kết quả tạm để chờ bấm Lưu
+let currentFolderId = null;
+let cachedFolders = [];
+let calcData = null;
 
 async function logout() {
   await fetch('/api/logout', { method: 'POST' });
   window.location.href = '/login.html';
 }
 
-// ====== TẢI CÂY THƯ MỤC DỰ ÁN ======
-async function loadProjects() {
-  const res = await fetch('/api/projects');
-  const projects = await res.json();
-  const html = projects.map(p => `
-    <li class="tree-item ${p.id === currentProjectId ? 'active' : ''}" onclick="selectProject(${p.id}, '${p.name}')">
-      <span>📄 ${p.name}</span>
-      <button class="btn-del-sm" onclick="event.stopPropagation(); delProject(${p.id})">X</button>
-    </li>
-  `).join('');
-  document.getElementById('tree-projects').innerHTML = html;
-}
-
-document.getElementById('form-proj').onsubmit = async (e) => {
-  e.preventDefault();
-  const name = document.getElementById('prj-name').value;
-  await fetch('/api/projects', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name })
-  });
-  e.target.reset();
-  loadProjects();
-};
-
-async function delProject(id) {
-  if(confirm('Xóa dự án này sẽ xóa toàn bộ vải và sản phẩm bên trong. Chắc chắn?')) {
-    await fetch('/api/projects/' + id, { method: 'DELETE' });
-    if(currentProjectId === id) {
-      currentProjectId = null;
-      document.getElementById('no-project').classList.remove('hidden');
-      document.getElementById('project-detail').classList.add('hidden');
-    }
-    loadProjects();
-  }
-}
-
-// ====== CHỌN DỰ ÁN ======
-async function selectProject(id, name) {
-  currentProjectId = id;
-  document.getElementById('no-project').classList.add('hidden');
-  document.getElementById('project-detail').classList.remove('hidden');
-  document.getElementById('current-prj-title').textContent = "Dự án: " + name;
-  loadProjects(); // Cập nhật highlight
-  await loadFabrics();
-  await loadProducts();
-  cancelCalc(); // Ẩn bảng tính
-}
-
-// ====== QUẢN LÝ VẢI ======
-async function loadFabrics() {
-  if (!currentProjectId) return;
-  const res = await fetch('/api/fabrics/' + currentProjectId);
-  cachedFabrics = await res.json();
+// ====== TẢI CÂY THƯ MỤC ======
+async function loadFolders() {
+  const res = await fetch('/api/folders');
+  cachedFolders = await res.json();
   
-  document.getElementById('tb-fabrics').innerHTML = cachedFabrics.map(f => `
-    <tr>
-      <td>${f.name}</td>
-      <td>${f.material}</td>
-      <td>${f.kg} kg</td>
-      <td>${f.meters} m</td>
-      <td>${f.price.toLocaleString()} đ</td>
-      <td><button class="btn-del-sm" onclick="delFabric(${f.id})">Xóa</button></td>
-    </tr>
-  `).join('');
+  const tree = document.getElementById('tree-folders');
+  tree.innerHTML = '';
 
-  document.getElementById('c-fabric').innerHTML = cachedFabrics.map(f => 
-    `<option value="${f.id}">${f.name} (${f.meters}m - ${f.price.toLocaleString()}đ)</option>`
-  ).join('');
+  // Lấy các thư mục gốc (parent_id = null)
+  const roots = cachedFolders.filter(f => !f.parent_id);
+  
+  roots.forEach(root => {
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <div class="folder-item ${root.id === currentFolderId ? 'active' : ''}" onclick="selectFolder(${root.id}, '${root.name}')">
+        <span>📁 ${root.name}</span>
+        <button onclick="event.stopPropagation(); delFolder(${root.id})" style="border:none; background:none; color:red; cursor:pointer;">X</button>
+      </div>
+    `;
+    
+    // Tìm thư mục con
+    const children = cachedFolders.filter(f => f.parent_id === root.id);
+    if (children.length > 0) {
+      const ul = document.createElement('ul');
+      children.forEach(child => {
+        const childLi = document.createElement('li');
+        childLi.className = 'sub-folder';
+        childLi.innerHTML = `
+          <div class="folder-item ${child.id === currentFolderId ? 'active' : ''}" onclick="selectFolder(${child.id}, '${child.name}')">
+            <span>└ 📄 ${child.name}</span>
+            <button onclick="event.stopPropagation(); delFolder(${child.id})" style="border:none; background:none; color:red; cursor:pointer;">X</button>
+          </div>
+        `;
+        ul.appendChild(childLi);
+      });
+      li.appendChild(ul);
+    }
+    tree.appendChild(li);
+  });
 }
 
-document.getElementById('form-fabric').onsubmit = async (e) => {
-  e.preventDefault();
-  await fetch('/api/fabrics', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      project_id: currentProjectId,
-      name: document.getElementById('f-name').value,
-      material: document.getElementById('f-mat').value,
-      kg: document.getElementById('f-kg').value,
-      meters: document.getElementById('f-m').value || 0,
-      price: document.getElementById('f-price').value
-    })
-  });
-  e.target.reset();
-  loadFabrics();
-};
+async function createFolder() {
+  const name = document.getElementById('folder-name').value;
+  if(!name) return alert('Nhập tên thư mục!');
+  
+  let parent_id = null;
+  // Nếu đang chọn 1 thư mục gốc, thì thư mục mới sẽ là con của nó
+  if (currentFolderId) {
+    const currentFolder = cachedFolders.find(f => f.id === currentFolderId);
+    if (currentFolder && !currentFolder.parent_id) {
+      parent_id = currentFolderId; 
+    }
+  }
 
-async function delFabric(id) {
-  if(confirm('Xóa cuộn vải này?')) {
-    await fetch('/api/fabrics/' + id, { method: 'DELETE' });
-    loadFabrics();
-    loadProducts();
+  await fetch('/api/folders', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, parent_id })
+  });
+  document.getElementById('folder-name').value = '';
+  loadFolders();
+}
+
+async function delFolder(id) {
+  if(confirm('Xóa thư mục này sẽ xóa toàn bộ dữ liệu bên trong. Tiếp tục?')) {
+    await fetch('/api/folders/' + id, { method: 'DELETE' });
+    if(currentFolderId === id) {
+      currentFolderId = null;
+      document.getElementById('no-folder').classList.remove('hidden');
+      document.getElementById('folder-detail').classList.add('hidden');
+    }
+    loadFolders();
   }
 }
 
-// ====== TÍNH TOÁN & LƯU SẢN PHẨM ======
-document.getElementById('form-calc').onsubmit = async (e) => {
-  e.preventDefault();
-  const fabric_id = document.getElementById('c-fabric').value;
-  const name = document.getElementById('c-prod-name').value;
-  const norm = document.getElementById('c-norm').value;
-  const qty = document.getElementById('c-qty').value;
+// ====== CHỌN THƯ MỤC ======
+function selectFolder(id, name) {
+  currentFolderId = id;
+  document.getElementById('no-folder').classList.add('hidden');
+  document.getElementById('folder-detail').classList.remove('hidden');
+  document.getElementById('current-folder-title').textContent = "Thư mục: " + name;
+  loadFolders(); // Cập nhật highlight
+  loadSavedData();
+  cancelCalc(); // Ẩn kết quả cũ
+}
+
+// ====== TÍNH TOÁN ======
+async function calculate() {
+  const plants = parseFloat(document.getElementById('c-plants').value);
+  const kg_min = parseFloat(document.getElementById('c-kg-min').value);
+  const kg_max = parseFloat(document.getElementById('c-kg-max').value);
+  const rate = parseFloat(document.getElementById('c-rate').value);
+  const price = parseFloat(document.getElementById('c-price').value);
+  const norm = parseFloat(document.getElementById('c-norm').value);
+  const qty = parseInt(document.getElementById('c-qty').value);
+
+  if(!plants || !kg_min || !kg_max || !rate || !price || !norm || !qty) {
+    return alert('Vui lòng nhập đầy đủ các thông số!');
+  }
 
   const res = await fetch('/api/calculate', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fabric_id, norm_per_unit: norm, target_qty: qty })
+    body: JSON.stringify({ plants, kg_min, kg_max, rate_m: rate, price_per_kg: price, norm, target_qty: qty })
   });
-  
   const data = await res.json();
-  
-  tempCalcData = { fabric_id, name, norm_per_unit: norm, target_qty: qty };
 
-  document.getElementById('res-meters').textContent = data.totalMetersNeeded.toFixed(2);
-  document.getElementById('res-cost').textContent = Math.round(data.costPerProduct).toLocaleString() + ' VNĐ';
-  
+  calcData = {
+    folder_id: currentFolderId,
+    fabric_name: document.getElementById('c-fabric-name').value || 'Vải không tên',
+    total_kg: data.total_kg,
+    total_meters: data.total_meters,
+    total_price: data.total_price,
+    target_qty: qty,
+    cost_per_unit: data.cost_per_unit
+  };
+
+  document.getElementById('res-kg').textContent = data.total_kg + ' Kg';
+  document.getElementById('res-m').textContent = data.total_meters + ' m';
+  document.getElementById('res-price').textContent = parseInt(data.total_price).toLocaleString() + ' VNĐ';
+  document.getElementById('res-max').textContent = data.max_products + ' bộ';
+  document.getElementById('res-cost').textContent = data.cost_per_unit.toLocaleString() + ' VNĐ';
+
   const warn = document.getElementById('res-warning');
-  if(data.isEnough) {
-    warn.textContent = `(Kho có ${data.availableMeters}m - Đủ vải để làm)`;
-    warn.style.color = 'green';
+  if(data.is_enough) {
+    warn.textContent = `(Đủ vải để làm ${qty} bộ)`;
+    warn.className = 'success-text';
   } else {
-    warn.textContent = `(Kho chỉ có ${data.availableMeters}m - THIẾU VẢI!)`;
-    warn.style.color = 'red';
+    warn.textContent = `(THIẾU VẢI! Kho chỉ đủ làm tối đa ${data.max_products} bộ)`;
+    warn.className = 'error-text';
   }
 
   document.getElementById('calc-result').classList.remove('hidden');
-};
-
-async function saveProduct() {
-  if(!tempCalcData) return;
-  await fetch('/api/products', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ project_id: currentProjectId, ...tempCalcData })
-  });
-  document.getElementById('form-calc').reset();
-  cancelCalc();
-  loadProducts();
 }
 
 function cancelCalc() {
-  tempCalcData = null;
+  calcData = null;
   document.getElementById('calc-result').classList.add('hidden');
 }
 
-async function loadProducts() {
-  if (!currentProjectId) return;
-  const res = await fetch('/api/products/' + currentProjectId);
+// ====== LƯU DỮ LIỆU ======
+async function saveFabricAndProduct() {
+  if(!calcData) return;
+
+  const fabricRes = await fetch('/api/fabrics', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      folder_id: calcData.folder_id,
+      name: calcData.fabric_name,
+      total_kg: calcData.total_kg,
+      total_meters: calcData.total_meters,
+      total_price: calcData.total_price
+    })
+  });
+  const fabric = await fabricRes.json();
+
+  await fetch('/api/products', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      folder_id: calcData.folder_id,
+      fabric_id: fabric.id,
+      name: calcData.fabric_name,
+      norm_per_unit: parseFloat(document.getElementById('c-norm').value),
+      target_qty: calcData.target_qty,
+      cost_per_unit: calcData.cost_per_unit
+    })
+  });
+
+  cancelCalc();
+  loadSavedData();
+  document.querySelectorAll('.input-group input').forEach(i => i.value = '');
+}
+
+// ====== TẢI DỮ LIỆU ĐÃ LƯU ======
+async function loadSavedData() {
+  if(!currentFolderId) return;
+  const res = await fetch('/api/products/' + currentFolderId);
   const prods = await res.json();
   
-  document.getElementById('tb-products').innerHTML = prods.map(p => {
-    // Ước tính chi phí hiển thị lại
-    let pricePerM = 0;
-    if(p.meters > 0) pricePerM = p.price / p.meters;
-    else pricePerM = p.price / ((p.kg || 1) * 2); // Ước lượng 1kg=2m
-    const cost = pricePerM * p.norm_per_unit;
+  const fabRes = await fetch('/api/fabrics/' + currentFolderId);
+  const fabrics = await fabRes.json();
 
+  const tbody = document.getElementById('tb-saved-data');
+  tbody.innerHTML = prods.map(p => {
+    const fab = fabrics.find(f => f.id === p.fabric_id) || {};
     return `
       <tr>
         <td>${p.name}</td>
-        <td>${p.fabric_name}</td>
-        <td>${p.norm_per_unit} m</td>
+        <td>${fab.total_kg || 0} kg</td>
+        <td>${fab.total_meters || 0} m</td>
+        <td>${parseInt(fab.total_price || 0).toLocaleString()} đ</td>
         <td>${p.target_qty} bộ</td>
-        <td>${Math.round(cost).toLocaleString()} đ</td>
-        <td><button class="btn-del-sm" onclick="delProduct(${p.id})">Xóa</button></td>
+        <td style="color:red; font-weight:bold;">${p.cost_per_unit.toLocaleString()} đ</td>
+        <td><button onclick="delProduct(${p.id})" style="background:#ffcccc; border:1px solid #000; cursor:pointer;">Xóa</button></td>
       </tr>
     `;
   }).join('');
 }
 
 async function delProduct(id) {
-  if(confirm('Xóa sản phẩm này?')) {
+  if(confirm('Xóa dữ liệu này?')) {
     await fetch('/api/products/' + id, { method: 'DELETE' });
-    loadProducts();
+    loadSavedData();
   }
 }
 
-// ====== XUẤT FILE CSV (MỞ BẰNG EXCEL) ======
+// ====== XUẤT FILE CSV ======
 function exportData() {
-  if(cachedFabrics.length === 0) return alert('Chưa có dữ liệu để xuất!');
+  if(!currentFolderId) return alert('Chọn thư mục trước khi xuất!');
   
-  let csv = "Tên Vải,Chất Liệu,Kg,Mét,Tổng Tiền (VNĐ)\n";
-  cachedFabrics.forEach(f => {
-    csv += `"${f.name}","${f.material}",${f.kg},${f.meters},${f.price}\n`;
+  const rows = document.querySelectorAll('#tb-saved-data tr');
+  if(rows.length === 0) return alert('Không có dữ liệu để xuất!');
+
+  let csv = "Tên Vải,Tổng Kg,Tổng Mét,Tổng Tiền (VNĐ),Số Bộ,Tiền/Bộ (VNĐ)\n";
+  rows.forEach(row => {
+    const cols = row.querySelectorAll('td');
+    if(cols.length >= 6) {
+      csv += `"${cols[0].innerText}","${cols[1].innerText}","${cols[2].innerText}","${cols[3].innerText}","${cols[4].innerText}","${cols[5].innerText}"\n`;
+    }
   });
-  
+
   const blob = new Blob(["\uFEFF"+csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "DuLieuKhoVai.csv";
+  link.download = "DuLieuDuAn.csv";
   link.click();
 }
 
 // Khởi chạy
-loadProjects();
+loadFolders();
