@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Quản Lý Dự Án May Mặc</title>
   <link rel="stylesheet" href="/style.css">
 </head>
@@ -15,20 +16,18 @@
   </div>
 
   <div class="container">
-    <!-- CỘT TRÁI -->
     <div class="sidebar">
       <div class="tree-title">DANH SÁCH THƯ MỤC</div>
-      <div style="display:flex; gap:5px; margin-bottom:10px;">
-        <input type="text" id="folder-name" placeholder="Tên thư mục (VD: 2026)..." style="flex:1; border:1px solid #000; padding:5px;">
-        <button onclick="createFolder()" style="border:1px solid #000; background:#ddd; cursor:pointer; font-weight:bold;">Tạo</button>
+      <div style="display:flex; gap:5px; margin-bottom:15px;">
+        <input type="text" id="folder-name" placeholder="Tên thư mục..." style="flex:1; border:1px solid #000; padding:10px; font-size:15px;">
+        <button onclick="createFolder()" style="border:1px solid #000; background:#ddd; cursor:pointer; font-weight:bold; padding:0 15px;">Tạo</button>
       </div>
       <ul class="tree-list" id="tree-folders" style="list-style:none; padding:0; margin:0;"></ul>
     </div>
 
-    <!-- CỘT PHẢI -->
     <div class="main-content">
       <div id="no-folder" style="text-align:center; margin-top:50px; color:#555; font-size:16px;">
-        Vui lòng chọn hoặc tạo thư mục ở cột bên trái để bắt đầu nhập liệu.
+        Vui lòng chọn hoặc tạo thư mục ở trên (hoặc bên trái) để bắt đầu nhập liệu.
       </div>
 
       <div id="folder-detail" class="hidden">
@@ -50,7 +49,7 @@
               <label>Cân nặng 1 cây:</label>
               <div class="row-inputs">
                 <input type="number" id="c-kg-min" placeholder="Min (VD: 30)" step="0.1">
-                <select id="c-kg-unit" style="width: 80px;">
+                <select id="c-kg-unit">
                   <option value="kg">Kg</option>
                   <option value="g">Gram</option>
                 </select>
@@ -61,7 +60,7 @@
               <label>Hệ số quy đổi:</label>
               <div class="row-inputs">
                 <input type="number" id="c-rate" placeholder="VD: 2.2" step="0.1">
-                <select id="c-rate-unit" style="width: 100px;">
+                <select id="c-rate-unit">
                   <option value="m">m / kg</option>
                   <option value="cm">cm / kg</option>
                 </select>
@@ -76,7 +75,7 @@
               <label>Định mức (Chiều dài / 1 bộ):</label>
               <div class="row-inputs">
                 <input type="number" id="c-norm" placeholder="VD: 1.7" step="0.01">
-                <select id="c-norm-unit" style="width: 80px;">
+                <select id="c-norm-unit">
                   <option value="m">Mét</option>
                   <option value="cm">Cm</option>
                 </select>
@@ -109,20 +108,23 @@
 
         <div class="section">
           <h3>2. DANH SÁCH ĐÃ LƯU</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Tên Vải</th>
-                <th>Tổng Kg</th>
-                <th>Tổng Mét</th>
-                <th>Tổng Tiền</th>
-                <th>Số Bộ</th>
-                <th>Tiền/Bộ</th>
-                <th>Xóa</th>
-              </tr>
-            </thead>
-            <tbody id="tb-saved-data"></tbody>
-          </table>
+          <!-- Bọc table-wrapper để vuốt ngang trên điện thoại -->
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Tên Vải</th>
+                  <th>Tổng Kg</th>
+                  <th>Tổng Mét</th>
+                  <th>Tổng Tiền</th>
+                  <th>Số Bộ</th>
+                  <th>Tiền/Bộ</th>
+                  <th>Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="tb-saved-data"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
