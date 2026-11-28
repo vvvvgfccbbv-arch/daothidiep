@@ -1,5 +1,5 @@
 * { box-sizing: border-box; font-family: Arial, sans-serif; }
-body { margin: 0; padding: 0; background-color: #f0f0f0; color: #000; font-size: 14px; }
+body { margin: 0; padding: 0; background-color: #f4f4f4; color: #000; font-size: 14px; }
 
 /* Login */
 .login-page { display: flex; justify-content: center; align-items: center; height: 100vh; }
@@ -14,36 +14,42 @@ body { margin: 0; padding: 0; background-color: #f0f0f0; color: #000; font-size:
 /* Main Layout */
 .header { background: #000; color: #fff; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
 .header h1 { margin: 0; font-size: 18px; }
-.btn-logout { background: #fff; color: #000; border: none; padding: 5px 10px; cursor: pointer; font-weight: bold; }
+.btn-header { background: #fff; color: #000; border: none; padding: 5px 10px; cursor: pointer; font-weight: bold; margin-left: 5px; }
+.btn-red { background: #ffcccc !important; }
 
 .container { display: flex; height: calc(100vh - 42px); }
-.sidebar { width: 250px; background: #fff; border-right: 1px solid #000; padding: 10px; overflow-y: auto; }
+.sidebar { width: 300px; background: #fff; border-right: 2px solid #000; padding: 10px; overflow-y: auto; }
 .main-content { flex: 1; padding: 20px; overflow-y: auto; }
 
-/* Folder Tree Style */
-.tree-title { font-weight: bold; cursor: pointer; margin-bottom: 10px; background: #ddd; padding: 5px; border: 1px solid #000; }
-.tree-list { list-style: none; padding-left: 15px; margin: 0; }
-.tree-item { padding: 5px; cursor: pointer; border-bottom: 1px dotted #ccc; display: flex; justify-content: space-between; align-items: center; }
-.tree-item:hover { background: #eee; }
-.tree-item.active { background: #ccc; font-weight: bold; }
-.btn-del-sm { background: #ffcccc; border: 1px solid #000; cursor: pointer; font-size: 10px; padding: 2px 5px; }
+/* Tree View */
+.tree-title { font-weight: bold; background: #000; color: #fff; padding: 5px 10px; margin-bottom: 10px; }
+.folder-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 10px; cursor: pointer; border-bottom: 1px solid #eee; }
+.folder-item:hover { background: #f0f0f0; }
+.folder-item.active { background: #ccc; font-weight: bold; }
+.sub-folder { padding-left: 20px; }
 
-/* Forms and Tables */
-.section { background: #fff; border: 1px solid #000; padding: 15px; margin-bottom: 15px; }
-.section h3 { margin-top: 0; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; }
-.form-inline { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
-.form-inline input, .form-inline select { padding: 6px; border: 1px solid #000; }
-.form-inline button { padding: 6px 15px; background: #ddd; border: 1px solid #000; font-weight: bold; cursor: pointer; }
+/* Forms & Tables */
+.section { background: #fff; border: 1px solid #000; padding: 15px; margin-bottom: 20px; }
+.section h3 { margin-top: 0; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 15px;}
+.input-group { display: flex; flex-direction: column; margin-bottom: 10px; }
+.input-group label { font-weight: bold; margin-bottom: 5px; font-size: 13px; }
+.input-group input, .input-group select { padding: 8px; border: 1px solid #000; outline: none; }
+.row-inputs { display: flex; gap: 5px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+.full-width { grid-column: span 2; }
+button.btn-submit { padding: 10px 20px; background: #ddd; border: 1px solid #000; font-weight: bold; cursor: pointer; font-size: 14px; width: 100%; margin-top: 10px;}
+button.btn-submit:hover { background: #ccc; }
+
 table { width: 100%; border-collapse: collapse; margin-top: 10px; }
 table, th, td { border: 1px solid #000; }
 th, td { padding: 8px; text-align: left; }
 th { background: #eee; }
 
-/* Calculate Result */
-.result-box { background: #ffffcc; border: 1px solid #000; padding: 15px; margin-top: 15px; }
-.result-box p { margin: 5px 0; font-size: 15px; }
-.result-box b { color: #d00; }
-
-/* Utilities */
+/* Results */
+.result-box { background: #ffffcc; border: 2px solid #000; padding: 15px; margin-top: 15px; }
+.result-box h4 { margin-top: 0; border-bottom: 1px dashed #000; padding-bottom: 5px; }
+.result-box p { margin: 8px 0; font-size: 15px; }
+.result-box b { font-size: 16px; }
+.success-text { color: green; font-weight: bold; }
+.error-text { color: red; font-weight: bold; }
 .hidden { display: none !important; }
-.btn-action { background: #ddd; border: 1px solid #000; padding: 5px 10px; cursor: pointer; font-weight: bold; margin-top: 10px; }
