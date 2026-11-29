@@ -33,7 +33,12 @@
       </div>
 
       <div id="folder-detail" class="hidden">
-        <h2 id="current-folder-title" style="margin-top:0; border-bottom:2px solid #000; padding-bottom:10px;"></h2>
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px;">
+          <h2 id="current-folder-title" style="margin: 0;"></h2>
+          <!-- NÚT XUẤT FILE DỰ ÁN -->
+          <button class="btn-header" style="background: #cce5ff; border: 1px solid #000; font-size: 15px;" onclick="exportProjectToTXT()">📥 Tải Dự Án (.txt)</button>
+        </div>
+
         <div class="section">
           <h3>1. NHẬP THÔNG SỐ & TÍNH TOÁN</h3>
           <div class="form-grid">
@@ -86,7 +91,7 @@
             <p>Chi phí vải / 1 bộ: <b id="res-cost" style="color:red;">0</b> VNĐ</p>
             <p id="res-warning"></p>
             <div style="margin-top:15px;">
-              <button class="btn-submit" style="width:auto; background:#cce5ff;" onclick="saveFabricAndProduct()">LƯU LẠI</button>
+              <button class="btn-submit" style="width:auto; background:#cce5ff;" onclick="saveFabricAndProduct()">LƯU VÀO HỆ THỐNG</button>
               <button class="btn-submit" style="width:auto; background:#ffcccc;" onclick="cancelCalc()">HỦY</button>
             </div>
           </div>
@@ -107,7 +112,7 @@
 
   <!-- TAB 2: QUẢN LÝ NHÂN CÔNG -->
   <div id="tab-hr" class="container hidden" style="display: block; padding: 20px; max-width: 1200px; margin: 0 auto;">
-    
+    <!-- Giữ nguyên phần nhân công như cũ -->
     <div class="section">
       <h3>1. THÊM NHÂN VIÊN MỚI</h3>
       <div class="form-grid" style="grid-template-columns: 1fr 1fr auto;">
@@ -125,18 +130,11 @@
       </div>
     </div>
 
-    <!-- BẢNG DANH SÁCH NHÂN VIÊN & NÚT XÓA -->
     <div class="section">
       <h3>2. DANH SÁCH NHÂN VIÊN</h3>
       <div class="table-wrapper">
         <table>
-          <thead>
-            <tr>
-              <th>Tên Nhân Viên</th>
-              <th>Lương Tháng Cơ Bản</th>
-              <th>Hành Động</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Tên Nhân Viên</th><th>Lương Tháng Cơ Bản</th><th>Hành Động</th></tr></thead>
           <tbody id="tb-employees"></tbody>
         </table>
       </div>
