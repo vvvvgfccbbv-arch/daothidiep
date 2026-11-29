@@ -1,4 +1,5 @@
 let currentFolderId = null;
+let currentFolderName = "";
 let cachedFolders = [];
 let calcData = null;
 let cachedEmployees = [];
@@ -92,6 +93,7 @@ async function delFolder(id) {
 
 function selectFolder(id, name) {
   currentFolderId = id;
+  currentFolderName = name;
   document.getElementById('no-folder').classList.add('hidden');
   document.getElementById('folder-detail').classList.remove('hidden');
   document.getElementById('current-folder-title').textContent = "Thư mục: " + name;
@@ -127,7 +129,8 @@ async function calculate() {
     folder_id: currentFolderId,
     fabric_name: document.getElementById('c-fabric-name').value || 'Vải không tên',
     total_kg: data.total_kg, total_meters: data.total_meters, total_price: data.total_price,
-    target_qty: qty, cost_per_unit: data.cost_per_unit, norm: normConverted
+    target_qty: qty, cost_per_unit: data.cost_per_unit, norm: normConverted,
+    plants: plants, kg_input: kg_min, rate: rate, price: price
   };
 
   document.getElementById('res-kg').textContent = data.total_kg + ' Kg';
@@ -192,12 +195,51 @@ async function delProduct(id) {
   }
 }
 
+// ==================== HÀM XUẤT FILE DỰ ÁN ====================
+async function exportProjectToTXT() {
+  if(!currentFolderId) return alert('Vui lòng chọn một dự án trước khi xuất file!');
+  
+  // Lấy dữ liệu từ API
+  const resProds = await fetch('/api/products/' + currentFolderId);
+  const prods = await resProds.json();
+  const resFabs = await fetch('/api/fabrics/' + currentFolderId);
+  const fabs = await resFabs.json();
+
+  if(prods.length === 0) return alert('Dự án này chưa có dữ liệu để xuất!');
+
+  // Tạo nội dung file text
+  let textContent = `BÁO CÁO DỰ ÁN MAY MẶC\n`;
+  textContent += `Tên dự án: ${currentFolderName}\n`;
+  textContent += `Ngày xuất file: ${new Date().toLocaleString('vi-VN')}\n`;
+  textContent += `--------------------------------------------------\n\n`;
+
+  textContent += `BẢNG TỔNG HỢP VẬT TƯ & ĐỊNH MỨC:\n`;
+  
+  // Tạo định dạng cột (giống excel)
+  textContent += `Tên Vải | Tổng Kg | Tổng Mét | Tổng Tiền (VNĐ) | Số Bộ Cắt | Tiền/Bộ (VNĐ)\n`;
+  textContent += `-------------------------------------------------------------------------\n`;
+
+  prods.forEach(p => {
+    const fab = fabs.find(f => f.id === p.fabric_id) || {};
+    textContent += `${p.name} | ${fab.total_kg || 0} | ${fab.total_meters || 0} | ${parseInt(fab.total_price || 0).toLocaleString('vi-VN')} | ${p.target_qty} | ${p.cost_per_unit.toLocaleString('vi-VN')}\n`;
+  });
+
+  textContent += `\n--------------------------------------------------\n`;
+  textContent += `* Ghi chú: File này có thể mở bằng Notepad hoặc Excel để xem chi tiết.\n`;
+
+  // Tạo file và tự động tải xuống
+  const blob = new Blob(["\uFEFF" + textContent], { type: 'text/plain;charset=utf-8' });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `DuAn_${currentFolderName.replace(/\s+/g, '_')}.txt`;
+  link.click();
+}
+
 // ==================== PHẦN NHÂN CÔNG ====================
 async function loadEmployees() {
   const res = await fetch('/api/employees');
   cachedEmployees = await res.json();
   
-  // Render danh sách nhân viên và nút xóa
   const tbody = document.getElementById('tb-employees');
   if (cachedEmployees.length === 0) {
     tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Chưa có nhân viên nào</td></tr>';
@@ -211,7 +253,6 @@ async function loadEmployees() {
     `).join('');
   }
 
-  // Render thẻ select
   const sel = document.getElementById('hr-employee');
   sel.innerHTML = '<option value="">-- Chọn nhân viên --</option>' + cachedEmployees.map(e => 
     `<option value="${e.id}" data-salary="${e.base_salary}">${e.name}</option>`
@@ -351,9 +392,5 @@ async function loadSalaryHistory() {
 }
 
 // Khởi chạy
-switchTab('project');
-loadFolders();
-
-// Chạy lần đầu
 switchTab('project');
 loadFolders();
