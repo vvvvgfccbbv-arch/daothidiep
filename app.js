@@ -291,4 +291,39 @@ async function saveSalary() {
   const monthVal = document.getElementById('hr-month').value;
   const empId = document.getElementById('hr-employee').value;
   if(!monthVal || !empId) return alert('Chọn tháng và nhân viên!');
-  if(selectedDays.length === 0) return alert('
+  if(selectedDays.length === 0) return alert('Chưa chọn ngày công nào!');
+
+  const totalSalaryStr = document.getElementById('res-total-salary').textContent.replace(/[^0-9]/g, '');
+  const bonus = parseFloat(document.getElementById('hr-bonus').value) || 0;
+
+  await fetch('/api/salary/save', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      employee_id: empId, month_year: monthVal, worked_days: selectedDays.length,
+      bonus: bonus, total_salary: parseInt(totalSalaryStr)
+    })
+  });
+  alert('Đã lưu bảng lương!');
+  loadSalaryHistory();
+}
+
+async function loadSalaryHistory() {
+  const monthVal = document.getElementById('hr-month').value;
+  if(!monthVal) return;
+  const res = await fetch('/api/salary/' + monthVal);
+  const history = await res.json();
+  
+  document.getElementById('tb-salary-history').innerHTML = history.map(h => `
+    <tr>
+      <td>${h.month_year}</td>
+      <td>${h.employee_name}</td>
+      <td>${h.worked_days} ngày</td>
+      <td>${h.bonus.toLocaleString()} đ</td>
+      <td style="color:blue; font-weight:bold;">${h.total_salary.toLocaleString()} đ</td>
+    </tr>
+  `).join('');
+}
+
+// Chạy lần đầu
+switchTab('project');
+loadFolders();
