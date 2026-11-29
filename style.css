@@ -91,18 +91,24 @@ body {
   font-weight: bold; 
   margin: 5px; 
   font-size: 14px; 
+  border: 1px solid #fff;
+}
+
+.btn-header:hover {
+  background: #ddd;
 }
 
 .btn-red { 
   background: #ffcccc !important; 
 }
 
-/* --- BỐ CỤC CHÍNH (Mặc định cho Điện thoại) --- */
+/* --- BỐ CỤC CHÍNH --- */
 .container { 
   display: flex; 
   flex-direction: column; 
 }
 
+/* Thanh bên (Danh sách thư mục) */
 .sidebar { 
   width: 100%; 
   background: #fff; 
@@ -143,6 +149,7 @@ body {
   padding-left: 20px; 
 }
 
+/* Nội dung chính */
 .main-content { 
   flex: 1; 
   padding: 15px; 
@@ -163,6 +170,7 @@ body {
   margin-bottom: 15px;
 }
 
+/* Form nhập liệu */
 .input-group { 
   display: flex; 
   flex-direction: column; 
@@ -211,7 +219,7 @@ button.btn-submit:hover {
   background: #ccc; 
 }
 
-/* Bảng dữ liệu */
+/* Bảng dữ liệu (Có thanh trượt ngang trên điện thoại) */
 .table-wrapper { 
   overflow-x: auto; 
   width: 100%; 
@@ -324,5 +332,32 @@ th {
   
   table { 
     min-width: auto; 
+  }
+}
+
+/* --- CSS BỔ SUNG CHO QUẢN LÝ NHÂN CÔNG --- */
+#hr-month, #hr-employee, #hr-bonus {
+  padding: 12px;
+  border: 1px solid #000;
+  font-size: 16px;
+  width: 100%;
+  background: #fff;
+}
+
+#calendar-days div:hover {
+  background: #ddd !important;
+}
+
+/* Khi ở chế độ điện thoại, khung Tab nhân công tự co giãn */
+#tab-hr {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  #tab-hr {
+    width: calc(100% - 0px);
+    height: calc(100vh - 55px);
+    overflow-y: auto;
   }
 }
