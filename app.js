@@ -2,9 +2,9 @@ let currentFolderId = null;
 let cachedFolders = [];
 let calcData = null;
 let cachedEmployees = [];
-let selectedDays = []; // Mảng lưu các ngày đi làm được tích
+let selectedDays = [];
 
-// Chuyển Tab
+// ==================== CHUYỂN TAB ====================
 function switchTab(tab) {
   document.getElementById('tab-project').classList.add('hidden');
   document.getElementById('tab-hr').classList.add('hidden');
@@ -21,12 +21,12 @@ function switchTab(tab) {
   }
 }
 
-// ==================== PHẦN DỰ ÁN CẮT MAY ====================
 async function logout() {
   await fetch('/api/logout', { method: 'POST' });
   window.location.href = '/login.html';
 }
 
+// ==================== PHẦN DỰ ÁN CẮT MAY ====================
 async function loadFolders() {
   const res = await fetch('/api/folders');
   cachedFolders = await res.json();
@@ -197,6 +197,21 @@ async function loadEmployees() {
   const res = await fetch('/api/employees');
   cachedEmployees = await res.json();
   
+  // Render danh sách nhân viên và nút xóa
+  const tbody = document.getElementById('tb-employees');
+  if (cachedEmployees.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Chưa có nhân viên nào</td></tr>';
+  } else {
+    tbody.innerHTML = cachedEmployees.map(e => `
+      <tr>
+        <td>${e.name}</td>
+        <td>${e.base_salary.toLocaleString()} VNĐ</td>
+        <td><button onclick="deleteEmployee(${e.id})" style="background:#ffcccc; border:1px solid #000; cursor:pointer; padding:5px; font-weight:bold;">Xóa</button></td>
+      </tr>
+    `).join('');
+  }
+
+  // Render thẻ select
   const sel = document.getElementById('hr-employee');
   sel.innerHTML = '<option value="">-- Chọn nhân viên --</option>' + cachedEmployees.map(e => 
     `<option value="${e.id}" data-salary="${e.base_salary}">${e.name}</option>`
@@ -223,13 +238,24 @@ async function addEmployee() {
   loadEmployees();
 }
 
+async function deleteEmployee(id) {
+  if(confirm('Bạn có chắc chắn muốn xóa nhân viên này? Toàn bộ lịch sử lương của họ cũng sẽ bị xóa.')) {
+    await fetch('/api/employees/' + id, { method: 'DELETE' });
+    loadEmployees(); 
+    renderCalendar(); 
+  }
+}
+
 function renderCalendar() {
   const monthVal = document.getElementById('hr-month').value;
   const empId = document.getElementById('hr-employee').value;
-  if(!monthVal || !empId) return document.getElementById('calendar-container').style.display = 'none';
+  if(!monthVal || !empId) {
+    document.getElementById('calendar-container').style.display = 'none';
+    return;
+  }
 
   document.getElementById('calendar-container').style.display = 'block';
-  selectedDays = []; // Reset ngày đã chọn
+  selectedDays = []; 
   
   const [year, month] = monthVal.split('-').map(Number);
   const totalDays = new Date(year, month, 0).getDate();
@@ -237,7 +263,6 @@ function renderCalendar() {
   const daysContainer = document.getElementById('calendar-days');
   daysContainer.innerHTML = '';
   
-  // Tạo các ô chọn ngày
   for (let i = 1; i <= totalDays; i++) {
     const div = document.createElement('div');
     div.textContent = i;
@@ -257,7 +282,8 @@ function renderCalendar() {
     daysContainer.appendChild(div);
   }
 
-  document.getElementById('res-base').textContent = parseInt(document.getElementById('hr-employee').selectedOptions[0].dataset.salary).toLocaleString() + ' VNĐ';
+  const baseSalary = parseInt(document.getElementById('hr-employee').selectedOptions[0].dataset.salary);
+  document.getElementById('res-base').textContent = baseSalary.toLocaleString() + ' VNĐ';
   document.getElementById('res-total-days').textContent = totalDays;
   document.getElementById('res-worked').textContent = 0;
   document.getElementById('res-off').textContent = totalDays;
@@ -323,6 +349,10 @@ async function loadSalaryHistory() {
     </tr>
   `).join('');
 }
+
+// Khởi chạy
+switchTab('project');
+loadFolders();
 
 // Chạy lần đầu
 switchTab('project');
