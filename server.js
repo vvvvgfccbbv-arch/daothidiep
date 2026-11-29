@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const cookieSession = require('cookie-session');
 const db = require('./database');
+const path = require('path');
 const app = express();
 
 app.use(express.json());
@@ -12,7 +13,7 @@ app.use(cookieSession({
 }));
 
 const USERNAME = process.env.APP_USER || 'Diep1988@';
-const PASSWORD_HASH = process.env.APP_PASS_HASH || bcrypt.hashSync(process.env.APP_PASS || 'Diep151988@', 10);
+const PASSWORD_HASH = bcrypt.hashSync(process.env.APP_PASS || 'Diep151988@', 10);
 
 function requireAuth(req, res, next) {
   if (req.session && req.session.loggedIn) return next();
@@ -32,11 +33,11 @@ app.post('/api/login', (req, res) => {
 
 app.post('/api/logout', (req, res) => { req.session = null; res.json({ ok: true }); });
 
-app.get('/', requireAuth, (req, res) => res.sendFile(__dirname + '/index.html'));
-app.get('/login.html', (req, res) => res.sendFile(__dirname + '/login.html'));
+app.get('/', requireAuth, (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/login.html', (req, res) => res.sendFile(path.join(__dirname, 'login.html')));
 app.use(express.static(__dirname, { index: false }));
 
-// --- API THƯ MỤC ---
+// --- API CŨ (GIỮ NGUYÊN) ---
 app.get('/api/folders', requireAuth, (req, res) => {
   res.json(db.prepare('SELECT * FROM folders ORDER BY id DESC').all());
 });
@@ -49,8 +50,6 @@ app.delete('/api/folders/:id', requireAuth, (req, res) => {
   db.prepare('DELETE FROM folders WHERE id=?').run(req.params.id);
   res.json({ ok: true });
 });
-
-// --- API VẢI ---
 app.get('/api/fabrics/:folderId', requireAuth, (req, res) => {
   res.json(db.prepare('SELECT * FROM fabrics WHERE folder_id=?').all(req.params.folderId));
 });
@@ -64,8 +63,6 @@ app.delete('/api/fabrics/:id', requireAuth, (req, res) => {
   db.prepare('DELETE FROM fabrics WHERE id=?').run(req.params.id);
   res.json({ ok: true });
 });
-
-// --- API SẢN PHẨM & TÍNH TOÁN ---
 app.get('/api/products/:folderId', requireAuth, (req, res) => {
   res.json(db.prepare(`
     SELECT p.*, f.name as fabric_name 
@@ -105,6 +102,34 @@ app.post('/api/products', requireAuth, (req, res) => {
 app.delete('/api/products/:id', requireAuth, (req, res) => {
   db.prepare('DELETE FROM products WHERE id=?').run(req.params.id);
   res.json({ ok: true });
+});
+
+// --- API NHÂN VIÊN & LƯƠNG ---
+app.get('/api/employees', requireAuth, (req, res) => {
+  res.json(db.prepare('SELECT * FROM employees').all());
+});
+app.post('/api/employees', requireAuth, (req, res) => {
+  const { name, base_salary } = req.body;
+  db.prepare('INSERT INTO employees (name, base_salary) VALUES (?, ?)').run(name, base_salary);
+  res.json({ ok: true });
+});
+app.delete('/api/employees/:id', requireAuth, (req, res) => {
+  db.prepare('DELETE FROM employees WHERE id=?').run(req.params.id);
+  res.json({ ok: true });
+});
+
+app.post('/api/salary/save', requireAuth, (req, res) => {
+  const { employee_id, month_year, worked_days, bonus, total_salary } = req.body;
+  db.prepare('INSERT INTO salaries (employee_id, month_year, worked_days, bonus, total_salary) VALUES (?,?,?,?,?)')
+    .run(employee_id, month_year, worked_days, bonus, total_salary);
+  res.json({ ok: true });
+});
+app.get('/api/salary/:month_year', requireAuth, (req, res) => {
+  res.json(db.prepare(`
+    SELECT s.*, e.name as employee_name 
+    FROM salaries s JOIN employees e ON s.employee_id = e.id 
+    WHERE s.month_year=?
+  `).all(req.params.month_year));
 });
 
 const PORT = process.env.PORT || 3000;
