@@ -1,20 +1,37 @@
 let currentFolderId = null;
 let cachedFolders = [];
 let calcData = null;
+let cachedEmployees = [];
+let selectedDays = []; // Mảng lưu các ngày đi làm được tích
 
+// Chuyển Tab
+function switchTab(tab) {
+  document.getElementById('tab-project').classList.add('hidden');
+  document.getElementById('tab-hr').classList.add('hidden');
+  document.getElementById('tab-btn-project').style.background = '#fff';
+  document.getElementById('tab-btn-hr').style.background = '#fff';
+
+  if(tab === 'project') {
+    document.getElementById('tab-project').classList.remove('hidden');
+    document.getElementById('tab-btn-project').style.background = '#ccc';
+  } else {
+    document.getElementById('tab-hr').classList.remove('hidden');
+    document.getElementById('tab-btn-hr').style.background = '#ccc';
+    loadEmployees();
+  }
+}
+
+// ==================== PHẦN DỰ ÁN CẮT MAY ====================
 async function logout() {
   await fetch('/api/logout', { method: 'POST' });
   window.location.href = '/login.html';
 }
 
-// ====== TẢI CÂY THƯ MỤC ======
 async function loadFolders() {
   const res = await fetch('/api/folders');
   cachedFolders = await res.json();
-  
   const tree = document.getElementById('tree-folders');
   tree.innerHTML = '';
-
   const roots = cachedFolders.filter(f => !f.parent_id);
   
   roots.forEach(root => {
@@ -25,7 +42,6 @@ async function loadFolders() {
         <button onclick="event.stopPropagation(); delFolder(${root.id})" style="border:none; background:none; color:red; cursor:pointer; font-weight:bold;">X</button>
       </div>
     `;
-    
     const children = cachedFolders.filter(f => f.parent_id === root.id);
     if (children.length > 0) {
       const ul = document.createElement('ul');
@@ -49,15 +65,11 @@ async function loadFolders() {
 async function createFolder() {
   const name = document.getElementById('folder-name').value;
   if(!name) return alert('Nhập tên thư mục!');
-  
   let parent_id = null;
   if (currentFolderId) {
     const currentFolder = cachedFolders.find(f => f.id === currentFolderId);
-    if (currentFolder && !currentFolder.parent_id) {
-      parent_id = currentFolderId; 
-    }
+    if (currentFolder && !currentFolder.parent_id) parent_id = currentFolderId; 
   }
-
   await fetch('/api/folders', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, parent_id })
@@ -78,7 +90,6 @@ async function delFolder(id) {
   }
 }
 
-// ====== CHỌN THƯ MỤC ======
 function selectFolder(id, name) {
   currentFolderId = id;
   document.getElementById('no-folder').classList.add('hidden');
@@ -89,7 +100,6 @@ function selectFolder(id, name) {
   cancelCalc();
 }
 
-// ====== TÍNH TOÁN ======
 async function calculate() {
   const plants = parseFloat(document.getElementById('c-plants').value);
   const kg_min = parseFloat(document.getElementById('c-kg-min').value);
@@ -101,9 +111,7 @@ async function calculate() {
   const norm_unit = document.getElementById('c-norm-unit').value;
   const qty = parseInt(document.getElementById('c-qty').value);
 
-  if(!plants || !kg_min || !rate || !price || !norm || !qty) {
-    return alert('Vui lòng nhập đầy đủ các thông số!');
-  }
+  if(!plants || !kg_min || !rate || !price || !norm || !qty) return alert('Vui lòng nhập đầy đủ các thông số!');
 
   const kgConverted = kg_unit === 'g' ? kg_min / 1000 : kg_min;
   const rateConverted = rate_unit === 'cm' ? rate / 100 : rate;
@@ -111,27 +119,15 @@ async function calculate() {
 
   const res = await fetch('/api/calculate', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ 
-      plants, 
-      kg_min: kgConverted, 
-      kg_max: kgConverted,
-      rate_m: rateConverted, 
-      price_per_kg: price, 
-      norm: normConverted, 
-      target_qty: qty 
-    })
+    body: JSON.stringify({ plants, kg_min: kgConverted, kg_max: kgConverted, rate_m: rateConverted, price_per_kg: price, norm: normConverted, target_qty: qty })
   });
   const data = await res.json();
 
   calcData = {
     folder_id: currentFolderId,
     fabric_name: document.getElementById('c-fabric-name').value || 'Vải không tên',
-    total_kg: data.total_kg,
-    total_meters: data.total_meters,
-    total_price: data.total_price,
-    target_qty: qty,
-    cost_per_unit: data.cost_per_unit,
-    norm: normConverted
+    total_kg: data.total_kg, total_meters: data.total_meters, total_price: data.total_price,
+    target_qty: qty, cost_per_unit: data.cost_per_unit, norm: normConverted
   };
 
   document.getElementById('res-kg').textContent = data.total_kg + ' Kg';
@@ -139,16 +135,13 @@ async function calculate() {
   document.getElementById('res-price').textContent = parseInt(data.total_price).toLocaleString() + ' VNĐ';
   document.getElementById('res-max').textContent = data.max_products + ' bộ';
   document.getElementById('res-cost').textContent = data.cost_per_unit.toLocaleString() + ' VNĐ';
-
   const warn = document.getElementById('res-warning');
+  
   if(data.is_enough) {
-    warn.textContent = `(Đủ vải để làm ${qty} bộ)`;
-    warn.className = 'success-text';
+    warn.textContent = `(Đủ vải để làm ${qty} bộ)`; warn.className = 'success-text';
   } else {
-    warn.textContent = `(THIẾU VẢI! Kho chỉ đủ làm tối đa ${data.max_products} bộ)`;
-    warn.className = 'error-text';
+    warn.textContent = `(THIẾU VẢI! Kho chỉ đủ làm tối đa ${data.max_products} bộ)`; warn.className = 'error-text';
   }
-
   document.getElementById('calc-result').classList.remove('hidden');
 }
 
@@ -157,58 +150,34 @@ function cancelCalc() {
   document.getElementById('calc-result').classList.add('hidden');
 }
 
-// ====== LƯU DỮ LIỆU ======
 async function saveFabricAndProduct() {
   if(!calcData) return;
-
   const fabricRes = await fetch('/api/fabrics', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      folder_id: calcData.folder_id,
-      name: calcData.fabric_name,
-      total_kg: calcData.total_kg,
-      total_meters: calcData.total_meters,
-      total_price: calcData.total_price
-    })
+    body: JSON.stringify({ folder_id: calcData.folder_id, name: calcData.fabric_name, total_kg: calcData.total_kg, total_meters: calcData.total_meters, total_price: calcData.total_price })
   });
   const fabric = await fabricRes.json();
-
   await fetch('/api/products', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      folder_id: calcData.folder_id,
-      fabric_id: fabric.id,
-      name: calcData.fabric_name,
-      norm_per_unit: calcData.norm,
-      target_qty: calcData.target_qty,
-      cost_per_unit: calcData.cost_per_unit
-    })
+    body: JSON.stringify({ folder_id: calcData.folder_id, fabric_id: fabric.id, name: calcData.fabric_name, norm_per_unit: calcData.norm, target_qty: calcData.target_qty, cost_per_unit: calcData.cost_per_unit })
   });
-
-  cancelCalc();
-  loadSavedData();
+  cancelCalc(); loadSavedData();
   document.querySelectorAll('.input-group input').forEach(i => i.value = '');
 }
 
-// ====== TẢI DỮ LIỆU ĐÃ LƯU ======
 async function loadSavedData() {
   if(!currentFolderId) return;
   const res = await fetch('/api/products/' + currentFolderId);
   const prods = await res.json();
-  
   const fabRes = await fetch('/api/fabrics/' + currentFolderId);
   const fabrics = await fabRes.json();
 
-  const tbody = document.getElementById('tb-saved-data');
-  tbody.innerHTML = prods.map(p => {
+  document.getElementById('tb-saved-data').innerHTML = prods.map(p => {
     const fab = fabrics.find(f => f.id === p.fabric_id) || {};
     return `
       <tr>
-        <td>${p.name}</td>
-        <td>${fab.total_kg || 0} kg</td>
-        <td>${fab.total_meters || 0} m</td>
-        <td>${parseInt(fab.total_price || 0).toLocaleString()} đ</td>
-        <td>${p.target_qty} bộ</td>
+        <td>${p.name}</td><td>${fab.total_kg || 0} kg</td><td>${fab.total_meters || 0} m</td>
+        <td>${parseInt(fab.total_price || 0).toLocaleString()} đ</td><td>${p.target_qty} bộ</td>
         <td style="color:red; font-weight:bold;">${p.cost_per_unit.toLocaleString()} đ</td>
         <td><button onclick="delProduct(${p.id})" style="background:#ffcccc; border:1px solid #000; cursor:pointer; padding:5px;">Xóa</button></td>
       </tr>
@@ -223,26 +192,103 @@ async function delProduct(id) {
   }
 }
 
-// ====== XUẤT FILE CSV ======
-function exportData() {
-  if(!currentFolderId) return alert('Chọn thư mục trước khi xuất!');
-  const rows = document.querySelectorAll('#tb-saved-data tr');
-  if(rows.length === 0) return alert('Không có dữ liệu để xuất!');
-
-  let csv = "Tên Vải,Tổng Kg,Tổng Mét,Tổng Tiền (VNĐ),Số Bộ,Tiền/Bộ (VNĐ)\n";
-  rows.forEach(row => {
-    const cols = row.querySelectorAll('td');
-    if(cols.length >= 6) {
-      csv += `"${cols[0].innerText}","${cols[1].innerText}","${cols[2].innerText}","${cols[3].innerText}","${cols[4].innerText}","${cols[5].innerText}"\n`;
-    }
-  });
-
-  const blob = new Blob(["\uFEFF"+csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "DuLieuDuAn.csv";
-  link.click();
+// ==================== PHẦN NHÂN CÔNG ====================
+async function loadEmployees() {
+  const res = await fetch('/api/employees');
+  cachedEmployees = await res.json();
+  
+  const sel = document.getElementById('hr-employee');
+  sel.innerHTML = '<option value="">-- Chọn nhân viên --</option>' + cachedEmployees.map(e => 
+    `<option value="${e.id}" data-salary="${e.base_salary}">${e.name}</option>`
+  ).join('');
+  
+  if(!document.getElementById('hr-month').value) {
+    const now = new Date();
+    document.getElementById('hr-month').value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  }
+  loadSalaryHistory();
 }
 
-// Khởi chạy
-loadFolders();
+async function addEmployee() {
+  const name = document.getElementById('emp-name').value;
+  const salary = parseFloat(document.getElementById('emp-salary').value);
+  if(!name || !salary) return alert('Vui lòng nhập tên và lương!');
+  
+  await fetch('/api/employees', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, base_salary: salary })
+  });
+  document.getElementById('emp-name').value = '';
+  document.getElementById('emp-salary').value = '';
+  loadEmployees();
+}
+
+function renderCalendar() {
+  const monthVal = document.getElementById('hr-month').value;
+  const empId = document.getElementById('hr-employee').value;
+  if(!monthVal || !empId) return document.getElementById('calendar-container').style.display = 'none';
+
+  document.getElementById('calendar-container').style.display = 'block';
+  selectedDays = []; // Reset ngày đã chọn
+  
+  const [year, month] = monthVal.split('-').map(Number);
+  const totalDays = new Date(year, month, 0).getDate();
+  
+  const daysContainer = document.getElementById('calendar-days');
+  daysContainer.innerHTML = '';
+  
+  // Tạo các ô chọn ngày
+  for (let i = 1; i <= totalDays; i++) {
+    const div = document.createElement('div');
+    div.textContent = i;
+    div.style.cssText = 'padding:10px; border:1px solid #000; cursor:pointer; background:#fff; font-weight:bold;';
+    div.onclick = () => {
+      if(selectedDays.includes(i)) {
+        selectedDays = selectedDays.filter(d => d !== i);
+        div.style.background = '#fff';
+        div.style.color = '#000';
+      } else {
+        selectedDays.push(i);
+        div.style.background = '#99ff99';
+        div.style.color = '#000';
+      }
+      calcSalary();
+    };
+    daysContainer.appendChild(div);
+  }
+
+  document.getElementById('res-base').textContent = parseInt(document.getElementById('hr-employee').selectedOptions[0].dataset.salary).toLocaleString() + ' VNĐ';
+  document.getElementById('res-total-days').textContent = totalDays;
+  document.getElementById('res-worked').textContent = 0;
+  document.getElementById('res-off').textContent = totalDays;
+  document.getElementById('res-total-salary').textContent = 0;
+}
+
+function calcSalary() {
+  const monthVal = document.getElementById('hr-month').value;
+  const empId = document.getElementById('hr-employee').value;
+  if(!monthVal || !empId) return;
+
+  const [year, month] = monthVal.split('-').map(Number);
+  const totalDays = new Date(year, month, 0).getDate();
+  
+  const baseSalary = parseInt(document.getElementById('hr-employee').selectedOptions[0].dataset.salary);
+  const bonus = parseFloat(document.getElementById('hr-bonus').value) || 0;
+  
+  const worked = selectedDays.length;
+  const off = totalDays - worked;
+  
+  const dailyRate = baseSalary / totalDays;
+  const totalSalary = (dailyRate * worked) + bonus;
+
+  document.getElementById('res-worked').textContent = worked;
+  document.getElementById('res-off').textContent = off;
+  document.getElementById('res-bonus').textContent = bonus.toLocaleString() + ' VNĐ';
+  document.getElementById('res-total-salary').textContent = Math.round(totalSalary).toLocaleString() + ' VNĐ';
+}
+
+async function saveSalary() {
+  const monthVal = document.getElementById('hr-month').value;
+  const empId = document.getElementById('hr-employee').value;
+  if(!monthVal || !empId) return alert('Chọn tháng và nhân viên!');
+  if(selectedDays.length === 0) return alert('
