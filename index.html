@@ -107,6 +107,7 @@
 
   <!-- TAB 2: QUẢN LÝ NHÂN CÔNG -->
   <div id="tab-hr" class="container hidden" style="display: block; padding: 20px; max-width: 1200px; margin: 0 auto;">
+    
     <div class="section">
       <h3>1. THÊM NHÂN VIÊN MỚI</h3>
       <div class="form-grid" style="grid-template-columns: 1fr 1fr auto;">
@@ -124,12 +125,29 @@
       </div>
     </div>
 
+    <!-- BẢNG DANH SÁCH NHÂN VIÊN & NÚT XÓA -->
     <div class="section">
-      <h3>2. CHẤM CÔNG & TÍNH LƯƠNG</h3>
+      <h3>2. DANH SÁCH NHÂN VIÊN</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Tên Nhân Viên</th>
+              <th>Lương Tháng Cơ Bản</th>
+              <th>Hành Động</th>
+            </tr>
+          </thead>
+          <tbody id="tb-employees"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>3. CHẤM CÔNG & TÍNH LƯƠNG</h3>
       <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr;">
         <div class="input-group">
           <label>Chọn Tháng/Năm:</label>
-          <input type="month" id="hr-month" onchange="loadPayroll()">
+          <input type="month" id="hr-month" onchange="renderCalendar()">
         </div>
         <div class="input-group">
           <label>Chọn Nhân Viên:</label>
@@ -160,7 +178,7 @@
     </div>
     
     <div class="section">
-      <h3>3. LỊCH SỬ LƯƠNG ĐÃ LƯU</h3>
+      <h3>4. LỊCH SỬ LƯƠNG ĐÃ LƯU</h3>
       <div class="table-wrapper">
         <table>
           <thead><tr><th>Tháng/Năm</th><th>Nhân Viên</th><th>Số Ngày Công</th><th>Thưởng</th><th>Thực Lĩnh</th></tr></thead>
