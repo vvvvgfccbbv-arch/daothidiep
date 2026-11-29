@@ -1,7 +1,6 @@
 const Database = require('better-sqlite3');
 const db = new Database('inventory.db');
 
-// Tạo bảng nếu chưa có
 db.exec(`
   CREATE TABLE IF NOT EXISTS folders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -30,6 +29,25 @@ db.exec(`
     cost_per_unit REAL NOT NULL,
     FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE CASCADE,
     FOREIGN KEY (fabric_id) REFERENCES fabrics(id) ON DELETE CASCADE
+  );
+
+  -- BẢNG NHÂN VIÊN
+  CREATE TABLE IF NOT EXISTS employees (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    base_salary REAL NOT NULL
+  );
+
+  -- BẢNG CHẤM CÔNG & LƯƠNG
+  CREATE TABLE IF NOT EXISTS salaries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    employee_id INTEGER NOT NULL,
+    month_year TEXT NOT NULL,
+    worked_days INTEGER NOT NULL,
+    bonus REAL DEFAULT 0,
+    total_salary REAL NOT NULL,
+    created_at TEXT DEFAULT (datetime('now', 'localtime')),
+    FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
   );
 `);
 module.exports = db;
