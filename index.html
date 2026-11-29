@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quản Lý Dự Án May Mặc</title>
+  <title>Quản Lý Xưởng May</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <div class="header">
-    <h1>HỆ THỐNG QUẢN LÝ DỰ ÁN MAY MẶC</h1>
+    <h1>HỆ THỐNG QUẢN LÝ XƯỞNG MAY</h1>
     <div>
-      <button class="btn-header" onclick="exportData()">Xuất File (CSV)</button>
+      <button class="btn-header" id="tab-btn-project" onclick="switchTab('project')">Dự Án Cắt May</button>
+      <button class="btn-header" id="tab-btn-hr" onclick="switchTab('hr')">Quản Lý Nhân Công</button>
       <button class="btn-header btn-red" onclick="logout()">Đăng xuất</button>
     </div>
   </div>
 
-  <div class="container">
+  <!-- TAB 1: DỰ ÁN CẮT MAY -->
+  <div id="tab-project" class="container">
     <div class="sidebar">
       <div class="tree-title">DANH SÁCH THƯ MỤC</div>
       <div style="display:flex; gap:5px; margin-bottom:15px;">
@@ -32,7 +34,6 @@
 
       <div id="folder-detail" class="hidden">
         <h2 id="current-folder-title" style="margin-top:0; border-bottom:2px solid #000; padding-bottom:10px;"></h2>
-
         <div class="section">
           <h3>1. NHẬP THÔNG SỐ & TÍNH TOÁN</h3>
           <div class="form-grid">
@@ -44,29 +45,20 @@
               <label>Số cây vải:</label>
               <input type="number" id="c-plants" value="1" min="1">
             </div>
-            
             <div class="input-group">
               <label>Cân nặng 1 cây:</label>
               <div class="row-inputs">
                 <input type="number" id="c-kg-min" placeholder="Min (VD: 30)" step="0.1">
-                <select id="c-kg-unit">
-                  <option value="kg">Kg</option>
-                  <option value="g">Gram</option>
-                </select>
+                <select id="c-kg-unit"><option value="kg">Kg</option><option value="g">Gram</option></select>
               </div>
             </div>
-            
             <div class="input-group">
               <label>Hệ số quy đổi:</label>
               <div class="row-inputs">
                 <input type="number" id="c-rate" placeholder="VD: 2.2" step="0.1">
-                <select id="c-rate-unit">
-                  <option value="m">m / kg</option>
-                  <option value="cm">cm / kg</option>
-                </select>
+                <select id="c-rate-unit"><option value="m">m / kg</option><option value="cm">cm / kg</option></select>
               </div>
             </div>
-
             <div class="input-group">
               <label>Đơn giá vải (VNĐ/kg):</label>
               <input type="number" id="c-price" placeholder="VD: 142000" step="1000">
@@ -75,19 +67,14 @@
               <label>Định mức (Chiều dài / 1 bộ):</label>
               <div class="row-inputs">
                 <input type="number" id="c-norm" placeholder="VD: 1.7" step="0.01">
-                <select id="c-norm-unit">
-                  <option value="m">Mét</option>
-                  <option value="cm">Cm</option>
-                </select>
+                <select id="c-norm-unit"><option value="m">Mét</option><option value="cm">Cm</option></select>
               </div>
             </div>
-            
             <div class="input-group full-width">
               <label>Số bộ quần áo muốn làm:</label>
               <input type="number" id="c-qty" placeholder="Nhập số bộ mong muốn...">
             </div>
           </div>
-          
           <button class="btn-submit" onclick="calculate()">THỰC HIỆN TÍNH TOÁN</button>
 
           <div id="calc-result" class="result-box hidden">
@@ -98,7 +85,6 @@
             <p>Số bộ cắt được tối đa: <b id="res-max">0</b> bộ</p>
             <p>Chi phí vải / 1 bộ: <b id="res-cost" style="color:red;">0</b> VNĐ</p>
             <p id="res-warning"></p>
-            
             <div style="margin-top:15px;">
               <button class="btn-submit" style="width:auto; background:#cce5ff;" onclick="saveFabricAndProduct()">LƯU LẠI</button>
               <button class="btn-submit" style="width:auto; background:#ffcccc;" onclick="cancelCalc()">HỦY</button>
@@ -108,20 +94,9 @@
 
         <div class="section">
           <h3>2. DANH SÁCH ĐÃ LƯU</h3>
-          <!-- Bọc table-wrapper để vuốt ngang trên điện thoại -->
           <div class="table-wrapper">
             <table>
-              <thead>
-                <tr>
-                  <th>Tên Vải</th>
-                  <th>Tổng Kg</th>
-                  <th>Tổng Mét</th>
-                  <th>Tổng Tiền</th>
-                  <th>Số Bộ</th>
-                  <th>Tiền/Bộ</th>
-                  <th>Xóa</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Tên Vải</th><th>Tổng Kg</th><th>Tổng Mét</th><th>Tổng Tiền</th><th>Số Bộ</th><th>Tiền/Bộ</th><th>Xóa</th></tr></thead>
               <tbody id="tb-saved-data"></tbody>
             </table>
           </div>
@@ -129,6 +104,72 @@
       </div>
     </div>
   </div>
+
+  <!-- TAB 2: QUẢN LÝ NHÂN CÔNG -->
+  <div id="tab-hr" class="container hidden" style="display: block; padding: 20px; max-width: 1200px; margin: 0 auto;">
+    <div class="section">
+      <h3>1. THÊM NHÂN VIÊN MỚI</h3>
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr auto;">
+        <div class="input-group">
+          <label>Tên nhân viên:</label>
+          <input type="text" id="emp-name" placeholder="VD: Nguyễn Văn A">
+        </div>
+        <div class="input-group">
+          <label>Lương tháng cơ bản (VNĐ):</label>
+          <input type="number" id="emp-salary" placeholder="VD: 6000000" step="100000">
+        </div>
+        <div class="input-group" style="justify-content: flex-end;">
+          <button class="btn-submit" onclick="addEmployee()">Thêm Nhân Viên</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>2. CHẤM CÔNG & TÍNH LƯƠNG</h3>
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="input-group">
+          <label>Chọn Tháng/Năm:</label>
+          <input type="month" id="hr-month" onchange="loadPayroll()">
+        </div>
+        <div class="input-group">
+          <label>Chọn Nhân Viên:</label>
+          <select id="hr-employee" onchange="renderCalendar()"></select>
+        </div>
+        <div class="input-group">
+          <label>Tiền thưởng tháng (VNĐ):</label>
+          <input type="number" id="hr-bonus" value="0" step="10000" oninput="calcSalary()">
+        </div>
+      </div>
+
+      <div id="calendar-container" style="margin-top:15px; display:none;">
+        <label style="font-weight:bold; margin-bottom:10px; display:block;">Tích chọn những ngày đi làm:</label>
+        <div id="calendar-days" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center;"></div>
+        
+        <div class="result-box" style="margin-top:20px; background:#e6f2ff; border-color:#0055aa;">
+          <h4>KẾT QUẢ TÍNH LƯƠNG</h4>
+          <p>Lương tháng cơ bản: <b id="res-base">0</b> VNĐ</p>
+          <p>Tổng số ngày trong tháng: <b id="res-total-days">0</b> ngày</p>
+          <p>Số ngày đi làm: <b id="res-worked" style="color:green;">0</b> ngày</p>
+          <p>Số ngày nghỉ: <b id="res-off" style="color:red;">0</b> ngày</p>
+          <p>Tiền thưởng: <b id="res-bonus">0</b> VNĐ</p>
+          <hr>
+          <p style="font-size:18px;">Thực lĩnh: <b id="res-total-salary" style="color:blue; font-size:22px;">0</b> VNĐ</p>
+          <button class="btn-submit" style="background:#99ff99; margin-top:15px;" onclick="saveSalary()">LƯU BẢNG LƯƠNG</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h3>3. LỊCH SỬ LƯƠNG ĐÃ LƯU</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Tháng/Năm</th><th>Nhân Viên</th><th>Số Ngày Công</th><th>Thưởng</th><th>Thực Lĩnh</th></tr></thead>
+          <tbody id="tb-salary-history"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <script src="/app.js"></script>
 </body>
 </html>
